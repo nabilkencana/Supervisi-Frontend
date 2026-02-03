@@ -102,9 +102,7 @@ export function AssignTeachersDialog({
 
         try {
             setLoading(true);
-            await supervisorsApi.assignTeachers(supervisor.id, {
-                teacherIds: selectedTeacherIds,
-            });
+            await supervisorsApi.assignTeachers(supervisor.id, selectedTeacherIds);
 
             toast({
                 title: 'Berhasil',

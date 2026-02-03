@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuthStore } from '../../lib/store/auth-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
@@ -21,8 +22,10 @@ import { assessmentsApi } from '../../lib/api/assessments-api';
 import { schedulesApi } from '../../lib/api/schedules-api';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
+import { LoadingSpinner } from '../../components/shared/loading-spinner';
 
 export default function DashboardPage() {
+    const router = useRouter();
     const { user } = useAuthStore();
     const [stats, setStats] = useState({
         totalTeachers: 0,
@@ -64,13 +67,6 @@ export default function DashboardPage() {
         }
     };
 
-    const safeExtract = (result: PromiseSettledResult<any>) => {
-        if (result.status === 'fulfilled' && result.value?.data) {
-            return result.value.data;
-        }
-        return [];
-    };
-
     const fetchAdminData = async () => {
         try {
             const results = await Promise.allSettled([
@@ -80,16 +76,18 @@ export default function DashboardPage() {
                 schedulesApi.getAll(0, 1),
             ]);
 
-            const teachers = safeExtract(results[0]);
-            const supervisions = safeExtract(results[1]);
-            const assessments = safeExtract(results[2]);
-            const schedules = safeExtract(results[3]);
+            const getCount = (result: PromiseSettledResult<any>) => {
+                if (result.status === 'fulfilled' && result.value) {
+                    return result.value.total || 0;
+                }
+                return 0;
+            };
 
             setStats({
-                totalTeachers: teachers.length,
-                totalSupervisions: supervisions.length,
-                totalAssessments: assessments.length,
-                totalSchedules: schedules.length,
+                totalTeachers: getCount(results[0]),
+                totalSupervisions: getCount(results[1]),
+                totalAssessments: getCount(results[2]),
+                totalSchedules: getCount(results[3]),
                 pendingSupervisions: 0,
                 averageScore: 0,
             });
@@ -108,7 +106,6 @@ export default function DashboardPage() {
                 schedulesApi.getAll(0, 1, { supervisorId: user?.id })
             ]);
 
-            // Pastikan data aman
             const supervisionsRes = supervisionsResult.status === 'fulfilled' && supervisionsResult.value
                 ? supervisionsResult.value
                 : { data: [], total: 0, skip: 0, take: 0 };
@@ -133,14 +130,6 @@ export default function DashboardPage() {
             });
         } catch (error) {
             console.error('Error in fetchSupervisorData:', error);
-            setStats({
-                totalTeachers: 0,
-                totalSupervisions: 0,
-                totalAssessments: 0,
-                totalSchedules: 0,
-                pendingSupervisions: 0,
-                averageScore: 0,
-            });
         }
     };
 
@@ -148,49 +137,24 @@ export default function DashboardPage() {
 
     const fetchTeacherData = async () => {
         if (user?.role !== 'TEACHER') {
-            console.log('User is not a teacher');
             return;
         }
 
         try {
-            console.log('Fetching teacher data for user ID:', user.id);
-
             const teacher = await teachersApi.getMyProfile();
 
             if (!teacher) {
-                console.error('Teacher profile not found for user:', user.id);
-                return;
-            }
-
-
-            if (!teacher) {
-                console.error('Teacher not found for user ID:', user.id);
-                setStats({
-                    totalTeachers: 0,
-                    totalSupervisions: 0,
-                    totalAssessments: 0,
-                    totalSchedules: 0,
-                    pendingSupervisions: 0,
-                    averageScore: 0,
-                });
                 return;
             }
 
             const teacherId = teacher.id;
-            console.log('Found teacher ID:', teacherId, 'for user ID:', user.id);
 
-            // 2. Fetch data menggunakan teacher.id yang benar
             const [summary, assessmentsRes, schedulesRes] = await Promise.all([
                 assessmentsApi.getTeacherSummary(teacherId),
                 assessmentsApi.getAll(0, 1000, { teacherId }),
                 schedulesApi.getAll(0, 1000, { teacherId })
             ]);
 
-            console.log('Teacher summary:', summary);
-            console.log('Assessments total:', assessmentsRes?.total);
-            console.log('Schedules total:', schedulesRes?.total);
-
-            // Format average score
             const averageScore = summary.averageScore || 0;
             const formattedScore = typeof averageScore === 'number'
                 ? parseFloat(averageScore.toFixed(2))
@@ -205,7 +169,6 @@ export default function DashboardPage() {
                 averageScore: formattedScore,
             });
 
-            // Set recent activities
             if (summary.assessments && Array.isArray(summary.assessments)) {
                 const activities = summary.assessments.slice(0, 5).map((assessment: any) => ({
                     id: assessment.id,
@@ -232,20 +195,6 @@ export default function DashboardPage() {
 
         } catch (error: any) {
             console.error('Error in fetchTeacherData:', error);
-
-            if (error.response) {
-                console.error('Error response:', error.response.data);
-                console.error('Error status:', error.response.status);
-            }
-
-            setStats({
-                totalTeachers: 0,
-                totalSupervisions: 0,
-                totalAssessments: 0,
-                totalSchedules: 0,
-                pendingSupervisions: 0,
-                averageScore: 0,
-            });
         }
     };
 
@@ -309,14 +258,7 @@ export default function DashboardPage() {
     };
 
     if (loading) {
-        return (
-            <div className="flex items-center justify-center min-h-[400px]">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-                    <p className="mt-4 text-gray-600">Memuat dashboard...</p>
-                </div>
-            </div>
-        );
+        return <LoadingSpinner message="Memuat dashboard..." />;
     }
 
     return (
@@ -343,7 +285,7 @@ export default function DashboardPage() {
                 {getRoleBasedCards().map((card) => {
                     const Icon = card.icon;
                     return (
-                        <Card key={card.title} className="hover:shadow-lg transition-shadow">
+                        <Card key={card.title} className="hover:shadow-lg transition-shadow" onClick={() => router.push(card.href)}>
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                                 <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
                                 <div className={`${card.color} p-2 rounded-lg`}>
@@ -417,15 +359,27 @@ export default function DashboardPage() {
                         <div className="space-y-3">
                             {user?.role === 'SUPERVISOR' && (
                                 <>
-                                    <Button className="w-full justify-start" variant="outline">
+                                    <Button
+                                        className="w-full justify-start"
+                                        variant="outline"
+                                        onClick={() => router.push('/supervisions')}
+                                    >
                                         <ClipboardCheck className="mr-2 h-4 w-4" />
                                         Buat Supervisi Baru
                                     </Button>
-                                    <Button className="w-full justify-start" variant="outline">
+                                    <Button
+                                        className="w-full justify-start"
+                                        variant="outline"
+                                        onClick={() => router.push('/assessments')}
+                                    >
                                         <FileText className="mr-2 h-4 w-4" />
                                         Buat Penilaian
                                     </Button>
-                                    <Button className="w-full justify-start" variant="outline">
+                                    <Button
+                                        className="w-full justify-start"
+                                        variant="outline"
+                                        onClick={() => router.push('/schedules')}
+                                    >
                                         <Calendar className="mr-2 h-4 w-4" />
                                         Buat Jadwal
                                     </Button>
@@ -433,11 +387,19 @@ export default function DashboardPage() {
                             )}
                             {user?.role === 'TEACHER' && (
                                 <>
-                                    <Button className="w-full justify-start" variant="outline">
+                                    <Button
+                                        className="w-full justify-start"
+                                        variant="outline"
+                                        onClick={() => router.push('/assessments')}
+                                    >
                                         <FileText className="mr-2 h-4 w-4" />
                                         Lihat Penilaian Saya
                                     </Button>
-                                    <Button className="w-full justify-start" variant="outline">
+                                    <Button
+                                        className="w-full justify-start"
+                                        variant="outline"
+                                        onClick={() => router.push('/schedules')}
+                                    >
                                         <Calendar className="mr-2 h-4 w-4" />
                                         Lihat Jadwal Saya
                                     </Button>
@@ -445,11 +407,19 @@ export default function DashboardPage() {
                             )}
                             {user?.role === 'ADMIN' && (
                                 <>
-                                    <Button className="w-full justify-start" variant="outline">
+                                    <Button
+                                        className="w-full justify-start"
+                                        variant="outline"
+                                        onClick={() => router.push('/teachers')}
+                                    >
                                         <Users className="mr-2 h-4 w-4" />
                                         Tambah Guru
                                     </Button>
-                                    <Button className="w-full justify-start" variant="outline">
+                                    <Button
+                                        className="w-full justify-start"
+                                        variant="outline"
+                                        onClick={() => router.push('/supervisors')}
+                                    >
                                         <UserCog className="mr-2 h-4 w-4" />
                                         Tambah Supervisor
                                     </Button>

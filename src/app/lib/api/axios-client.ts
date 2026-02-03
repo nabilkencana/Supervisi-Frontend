@@ -28,20 +28,24 @@ axiosClient.interceptors.request.use(
 // Response interceptor untuk handle error
 axiosClient.interceptors.response.use(
     (response) => {
-        return response.data; // selalu unwrap 1 layer
+        // Return data from response (ApiResponse structure)
+        return response.data;
     },
     (error) => {
-        if (error.response?.status === 401) {
-            if (typeof window !== 'undefined') {
+        const status = error.response?.status;
+
+        if (status === 401) {
+            if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
                 localStorage.removeItem('token');
                 localStorage.removeItem('user');
+                localStorage.removeItem('auth-storage');
                 window.location.href = '/login';
             }
         }
 
         return Promise.reject({
-            message: error.response?.data?.message || 'Network error',
-            status: error.response?.status,
+            message: error.response?.data?.message || error.message || 'Network error',
+            status: status,
             data: error.response?.data,
         });
     }
@@ -49,4 +53,14 @@ axiosClient.interceptors.response.use(
 
 
 
-export default axiosClient;
+import { AxiosInstance, AxiosRequestConfig } from 'axios';
+
+export interface TypedAxiosInstance extends Omit<AxiosInstance, 'get' | 'post' | 'put' | 'patch' | 'delete'> {
+    get<T = any, R = T, D = any>(url: string, config?: AxiosRequestConfig<D>): Promise<R>;
+    post<T = any, R = T, D = any>(url: string, data?: D, config?: AxiosRequestConfig<D>): Promise<R>;
+    put<T = any, R = T, D = any>(url: string, data?: D, config?: AxiosRequestConfig<D>): Promise<R>;
+    patch<T = any, R = T, D = any>(url: string, data?: D, config?: AxiosRequestConfig<D>): Promise<R>;
+    delete<T = any, R = T, D = any>(url: string, config?: AxiosRequestConfig<D>): Promise<R>;
+}
+
+export default axiosClient as unknown as TypedAxiosInstance;

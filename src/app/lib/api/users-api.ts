@@ -39,25 +39,25 @@ export const usersApi = {
         const response = await axiosClient.get<ApiResponse<PaginatedResponse<User>>>(
             `/users?${queryParams}`
         );
-        return response.data.data;
+        return response.data;
     },
 
     // Get user by ID
     getById: async (id: string): Promise<User> => {
         const response = await axiosClient.get<ApiResponse<User>>(`/users/${id}`);
-        return response.data.data;
+        return response.data;
     },
 
     // Create new user
     create: async (userData: CreateUserRequest): Promise<User> => {
         const response = await axiosClient.post<ApiResponse<User>>('/users', userData);
-        return response.data.data;
+        return response.data;
     },
 
     // Update user
     update: async (id: string, userData: UpdateUserRequest): Promise<User> => {
         const response = await axiosClient.patch<ApiResponse<User>>(`/users/${id}`, userData);
-        return response.data.data;
+        return response.data;
     },
 
     // Delete user (soft delete - set isActive to false)
@@ -75,7 +75,7 @@ export const usersApi = {
             const response = await axiosClient.get<ApiResponse<User[]>>(
                 `/users/search?${params}`
             );
-            return response.data.data;
+            return response.data;
         } catch (error) {
             console.error('Error searching users:', error);
             return [];
@@ -87,7 +87,7 @@ export const usersApi = {
         const response = await axiosClient.get<ApiResponse<PaginatedResponse<User>>>(
             `/users/role/${role}?skip=${skip}&take=${take}`
         );
-        return response.data.data;
+        return response.data;
     },
 
     // Get active users
@@ -95,13 +95,13 @@ export const usersApi = {
         const response = await axiosClient.get<ApiResponse<PaginatedResponse<User>>>(
             `/users/active?skip=${skip}&take=${take}`
         );
-        return response.data.data;
+        return response.data;
     },
 
     // Toggle user active status
     toggleActive: async (id: string, isActive: boolean): Promise<User> => {
         const response = await axiosClient.patch<ApiResponse<User>>(`/users/${id}/toggle-active`, { isActive });
-        return response.data.data;
+        return response.data;
     },
 
     // Change user password
@@ -112,13 +112,13 @@ export const usersApi = {
     // Get user profile (current user)
     getProfile: async (): Promise<User> => {
         const response = await axiosClient.get<ApiResponse<User>>('/users/profile');
-        return response.data.data;
+        return response.data;
     },
 
     // Update user profile (current user)
     updateProfile: async (userData: UpdateUserRequest): Promise<User> => {
         const response = await axiosClient.patch<ApiResponse<User>>('/users/profile', userData);
-        return response.data.data;
+        return response.data;
     },
 
     // Check if email exists
@@ -127,7 +127,7 @@ export const usersApi = {
             const response = await axiosClient.get<ApiResponse<{ exists: boolean }>>(
                 `/users/check-email?email=${encodeURIComponent(email)}`
             );
-            return response.data.data.exists;
+            return response.data.exists;
         } catch (error) {
             console.error('Error checking email:', error);
             return false;
@@ -142,13 +142,13 @@ export const usersApi = {
         inactive: number;
     }> => {
         const response = await axiosClient.get<ApiResponse<any>>('/users/stats');
-        return response.data.data;
+        return response.data;
     },
 
     // Bulk create users (for admin)
     bulkCreate: async (users: CreateUserRequest[]): Promise<User[]> => {
         const response = await axiosClient.post<ApiResponse<User[]>>('/users/bulk', { users });
-        return response.data.data;
+        return response.data;
     },
 
     // Export users to CSV

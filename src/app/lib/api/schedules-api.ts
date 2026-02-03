@@ -28,12 +28,12 @@ export const schedulesApi = {
         const response = await axiosClient.get<ApiResponse<PaginatedResponse<Schedule>>>(
             `/schedules?${params}`
         );
-        return response.data.data;
+        return response.data;
     },
 
     getById: async (id: string): Promise<Schedule> => {
         const response = await axiosClient.get<ApiResponse<Schedule>>(`/schedules/${id}`);
-        return response.data.data;
+        return response.data;
     },
 
     getUpcomingSchedules: async (userId: string, userRole: string, days = 7): Promise<Schedule[]> => {
@@ -46,7 +46,7 @@ export const schedulesApi = {
                 },
             }
         );
-        return response.data.data;
+        return response.data;
     },
 
     getCalendarEvents: async (
@@ -69,22 +69,22 @@ export const schedulesApi = {
                 },
             }
         );
-        return response.data.data;
+        return response.data;
     },
 
     create: async (scheduleData: Omit<Schedule, 'id' | 'createdAt' | 'updatedAt'>): Promise<Schedule> => {
         const response = await axiosClient.post<ApiResponse<Schedule>>('/schedules', scheduleData);
-        return response.data.data;
+        return response.data;
     },
 
     update: async (id: string, scheduleData: Partial<Schedule>): Promise<Schedule> => {
         const response = await axiosClient.patch<ApiResponse<Schedule>>(`/schedules/${id}`, scheduleData);
-        return response.data.data;
+        return response.data;
     },
 
     updateStatus: async (id: string, data: { status: string; notes?: string }): Promise<Schedule> => {
         const response = await axiosClient.put<ApiResponse<Schedule>>(`/schedules/${id}/status`, data);
-        return response.data.data;
+        return response.data;
     },
 
     delete: async (id: string): Promise<void> => {
