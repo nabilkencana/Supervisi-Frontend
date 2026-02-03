@@ -26,39 +26,39 @@ export const supervisionsApi = {
         const response = await axiosClient.get<ApiResponse<PaginatedResponse<Supervision>>>(
             `/supervisions?${params}`
         );
-        return response.data.data;
+        return response.data;
     },
 
     getById: async (id: string): Promise<Supervision> => {
         const response = await axiosClient.get<ApiResponse<Supervision>>(`/supervisions/${id}`);
-        return response.data.data;
+        return response.data;
     },
 
     create: async (supervisionData: Omit<Supervision, 'id' | 'createdAt' | 'updatedAt'>): Promise<Supervision> => {
         const response = await axiosClient.post<ApiResponse<Supervision>>('/supervisions', supervisionData);
-        return response.data.data;
+        return response.data;
     },
 
     update: async (id: string, supervisionData: Partial<Supervision>): Promise<Supervision> => {
         const response = await axiosClient.patch<ApiResponse<Supervision>>(`/supervisions/${id}`, supervisionData);
-        return response.data.data;
+        return response.data;
     },
 
     updateStatus: async (id: string, status: string): Promise<Supervision> => {
         const response = await axiosClient.put<ApiResponse<Supervision>>(`/supervisions/${id}/status/${status}`);
-        return response.data.data;
+        return response.data;
     },
 
     delete: async (id: string): Promise<void> => {
         await axiosClient.delete(`/supervisions/${id}`);
     },
 
-    getStats: async (supervisorId?: string, teacherId?: string) => {
+    getStats: async (supervisorId?: string, teacherId?: string): Promise<any> => {
         const params = new URLSearchParams();
         if (supervisorId) params.append('supervisorId', supervisorId);
         if (teacherId) params.append('teacherId', teacherId);
 
         const response = await axiosClient.get<ApiResponse<any>>(`/supervisions/stats?${params}`);
-        return response.data.data;
+        return response.data;
     },
 };

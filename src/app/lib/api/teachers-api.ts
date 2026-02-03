@@ -7,25 +7,17 @@ export const teachersApi = {
         take = 10,
         search = ''
     ): Promise<PaginatedResponse<Teacher>> => {
-
         const response = await axiosClient.get<ApiResponse<PaginatedResponse<Teacher>>>(
             `/teachers?skip=${skip}&take=${take}&search=${search}`
         );
-
-        console.log('TEACHERS RAW:', response);
-        return response.data.data;
+        return response.data;
     },
 
     // METHOD BARU: Get teacher profile sendiri
     getMyProfile: async (): Promise<Teacher> => {
         try {
-            console.log('Fetching my teacher profile...');
             const response = await axiosClient.get<any>('/teachers/me');
-
-            console.log('Teachers getMyProfile response:', response);
-
-            // Backend bisa mengembalikan data langsung atau dalam response.data
-            return response.data.data || response.data;
+            return response.data || response;
         } catch (error) {
             console.error('Error fetching my teacher profile:', error);
             throw error;
@@ -34,17 +26,17 @@ export const teachersApi = {
 
     getById: async (id: string): Promise<Teacher> => {
         const response = await axiosClient.get<ApiResponse<Teacher>>(`/teachers/${id}`);
-        return response.data.data;
+        return response.data;
     },
 
     create: async (teacherData: CreateTeacherRequest): Promise<Teacher> => {
         const response = await axiosClient.post<ApiResponse<Teacher>>('/teachers', teacherData);
-        return response.data.data;
+        return response.data;
     },
 
     update: async (id: string, teacherData: Partial<CreateTeacherRequest>): Promise<Teacher> => {
         const response = await axiosClient.patch<ApiResponse<Teacher>>(`/teachers/${id}`, teacherData);
-        return response.data.data;
+        return response.data;
     },
 
     delete: async (id: string): Promise<void> => {

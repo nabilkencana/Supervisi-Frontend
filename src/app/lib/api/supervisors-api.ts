@@ -16,29 +16,29 @@ export const supervisorsApi = {
         const response = await axiosClient.get<ApiResponse<PaginatedResponse<Supervisor>>>(
             `/supervisors?${params}`
         );
-        return response.data.data;
+        return response.data;
     },
 
     getById: async (id: string): Promise<Supervisor> => {
         const response = await axiosClient.get<ApiResponse<Supervisor>>(`/supervisors/${id}`);
-        return response.data.data;
+        return response.data;
     },
 
     getAssignedTeachers: async (supervisorId: string): Promise<any[]> => {
         const response = await axiosClient.get<ApiResponse<any[]>>(
             `/supervisors/${supervisorId}/teachers`
         );
-        return response.data.data;
+        return response.data;
     },
 
     create: async (supervisorData: Omit<Supervisor, 'id' | 'createdAt' | 'updatedAt'>): Promise<Supervisor> => {
         const response = await axiosClient.post<ApiResponse<Supervisor>>('/supervisors', supervisorData);
-        return response.data.data;
+        return response.data;
     },
 
     update: async (id: string, supervisorData: Partial<Supervisor>): Promise<Supervisor> => {
         const response = await axiosClient.patch<ApiResponse<Supervisor>>(`/supervisors/${id}`, supervisorData);
-        return response.data.data;
+        return response.data;
     },
 
     assignTeachers: async (supervisorId: string, teacherIds: string[]): Promise<Supervisor> => {
@@ -46,7 +46,7 @@ export const supervisorsApi = {
             `/supervisors/${supervisorId}/assign-teachers`,
             { teacherIds }
         );
-        return response.data.data;
+        return response.data;
     },
 
     delete: async (id: string): Promise<void> => {

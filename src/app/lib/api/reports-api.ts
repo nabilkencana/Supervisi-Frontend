@@ -24,19 +24,19 @@ export const reportsApi = {
         const response = await axiosClient.get<ApiResponse<PaginatedResponse<Report>>>(
             `/reports?${params}`
         );
-        return response.data.data;
+        return response.data;
     },
 
     getById: async (id: string): Promise<Report> => {
         const response = await axiosClient.get<ApiResponse<Report>>(`/reports/${id}`);
-        return response.data.data;
+        return response.data;
     },
 
     getByTeacher: async (teacherId: string): Promise<Report[]> => {
         const response = await axiosClient.get<ApiResponse<Report[]>>(
             `/reports/teacher/${teacherId}`
         );
-        return response.data.data;
+        return response.data;
     },
 
     getStats: async (supervisorId?: string): Promise<any> => {
@@ -44,27 +44,27 @@ export const reportsApi = {
         if (supervisorId) params.append('supervisorId', supervisorId);
 
         const response = await axiosClient.get<ApiResponse<any>>(`/reports/stats?${params}`);
-        return response.data.data;
+        return response.data;
     },
 
     create: async (reportData: Omit<Report, 'id' | 'generatedAt' | 'createdAt' | 'updatedAt'>): Promise<Report> => {
         const response = await axiosClient.post<ApiResponse<Report>>('/reports', reportData);
-        return response.data.data;
+        return response.data;
     },
 
     generate: async (data: { teacherId: string; period: string; title: string }): Promise<Report> => {
         const response = await axiosClient.post<ApiResponse<Report>>('/reports/generate', data);
-        return response.data.data;
+        return response.data;
     },
 
     update: async (id: string, reportData: Partial<Report>): Promise<Report> => {
         const response = await axiosClient.patch<ApiResponse<Report>>(`/reports/${id}`, reportData);
-        return response.data.data;
+        return response.data;
     },
 
     updateStatus: async (id: string, status: string): Promise<Report> => {
         const response = await axiosClient.put<ApiResponse<Report>>(`/reports/${id}/status/${status}`);
-        return response.data.data;
+        return response.data;
     },
 
     delete: async (id: string): Promise<void> => {

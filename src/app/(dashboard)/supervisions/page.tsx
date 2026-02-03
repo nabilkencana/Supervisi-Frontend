@@ -16,6 +16,14 @@ import {
     TableRow,
 } from '../../components/ui/table';
 import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '../../components/ui/dialog';
+import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -62,24 +70,23 @@ export default function SupervisionsPage() {
     const { user } = useAuthStore();
     const [supervisions, setSupervisions] = useState<Supervision[]>([]);
     const [loading, setLoading] = useState(true);
-    const [hasFetched, setHasFetched] = useState(false); // Tambah state ini
+    const [hasFetched, setHasFetched] = useState(false);
     const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
     const [total, setTotal] = useState(0);
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [selectedSupervision, setSelectedSupervision] = useState<Supervision | null>(null);
     const [statusFilter, setStatusFilter] = useState<string>('');
 
     const itemsPerPage = 10;
 
     useEffect(() => {
-        // Cek apakah user sudah terautentikasi
         if (!user) {
-            return; // Tunggu sampai user tersedia
+            return;
         }
-
         fetchSupervisions();
-    }, [page, search, statusFilter, user]); // Tambahkan user ke dependencies
+    }, [page, search, statusFilter, user]);
 
     const fetchSupervisions = async () => {
         try {
@@ -97,13 +104,12 @@ export default function SupervisionsPage() {
 
             const response = await supervisionsApi.getAll(skip, itemsPerPage, filters);
 
-            // Pastikan response.data selalu array
             setSupervisions(response?.data || []);
             setTotal(response?.total || 0);
-            setHasFetched(true); // Setelah berhasil fetch
+            setHasFetched(true);
         } catch (error) {
             console.error('Error fetching supervisions:', error);
-            setSupervisions([]); // Set array kosong jika error
+            setSupervisions([]);
             setTotal(0);
         } finally {
             setLoading(false);
@@ -124,18 +130,27 @@ export default function SupervisionsPage() {
         setDialogOpen(true);
     };
 
+    const handleDelete = async (supervision: Supervision) => {
+        try {
+            await supervisionsApi.delete(supervision.id);
+            fetchSupervisions();
+            setDeleteDialogOpen(false);
+            setSelectedSupervision(null);
+        } catch (error) {
+            console.error('Error deleting supervision:', error);
+        }
+    };
+
     const handleFormSuccess = () => {
         setDialogOpen(false);
         setSelectedSupervision(null);
         fetchSupervisions();
     };
 
-    // Perbaiki kondisi loading
     if (loading && !hasFetched) {
         return <LoadingSpinner message="Memuat data supervisi..." />;
     }
 
-    // Tambahkan pengecekan jika user belum terautentikasi
     if (!user) {
         return <LoadingSpinner message="Memuat..." />;
     }
@@ -195,7 +210,6 @@ export default function SupervisionsPage() {
                     <CardTitle>Daftar Supervisi</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    {/* Perbaiki kondisi empty state */}
                     {(!supervisions || supervisions.length === 0) ? (
                         <EmptyState
                             icon={ClipboardCheck}
@@ -291,7 +305,13 @@ export default function SupervisionsPage() {
                                                                         Edit
                                                                     </DropdownMenuItem>
                                                                     <DropdownMenuSeparator />
-                                                                    <DropdownMenuItem className="text-red-600">
+                                                                    <DropdownMenuItem
+                                                                        className="text-red-600"
+                                                                        onClick={() => {
+                                                                            setSelectedSupervision(supervision);
+                                                                            setDeleteDialogOpen(true);
+                                                                        }}
+                                                                    >
                                                                         <Trash2 className="mr-2 h-4 w-4" />
                                                                         Hapus
                                                                     </DropdownMenuItem>
@@ -320,13 +340,37 @@ export default function SupervisionsPage() {
                 </CardContent>
             </Card>
 
-            {/* Create/Edit Supervision Dialog */}
             <SupervisionForm
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
                 supervision={selectedSupervision}
                 onSuccess={handleFormSuccess}
             />
+
+            <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <DialogContent className="sm:max-w-[400px]">
+                    <DialogHeader>
+                        <DialogTitle>Hapus Supervisi</DialogTitle>
+                        <DialogDescription>
+                            Apakah Anda yakin ingin menghapus data supervisi ini? Tindakan ini tidak dapat dibatalkan.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={() => setDeleteDialogOpen(false)}
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => selectedSupervision && handleDelete(selectedSupervision)}
+                        >
+                            Hapus
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
